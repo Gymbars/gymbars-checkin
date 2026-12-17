@@ -42,10 +42,10 @@ test('parseQr: solo acepta el formato del carnet', () => {
   }
 });
 
-test('formatRanking: formatea el puesto personal con singular/plural y omite datos incompletos', () => {
-  assert.equal(core.formatRanking({ posicion: 10, total: 18, dias: 5, mes: 'diciembre 2026' }), '#10 de 18 · 5 días en diciembre 2026');
-  assert.equal(core.formatRanking({ posicion: 1, total: 1, dias: 1, mes: 'diciembre 2026' }), '#1 de 1 · 1 día en diciembre 2026');
-  assert.equal(core.formatRanking({ posicion: 2, total: 5 }), '#2 de 5');
+test('formatRanking: formatea el puesto personal sin total, con singular/plural y omite datos incompletos', () => {
+  assert.equal(core.formatRanking({ posicion: 10, total: 18, dias: 5, mes: 'diciembre 2026' }), '#10 · 5 días en diciembre 2026');
+  assert.equal(core.formatRanking({ posicion: 1, dias: 1, mes: 'diciembre 2026' }), '#1 · 1 día en diciembre 2026');
+  assert.equal(core.formatRanking({ posicion: 2, total: 5 }), '#2');
   assert.equal(core.formatRanking({ posicion: '', total: 18, dias: 0, mes: 'diciembre 2026' }), '');
   assert.equal(core.formatRanking(null), '');
   assert.equal(core.formatRanking(undefined), '');
@@ -53,20 +53,20 @@ test('formatRanking: formatea el puesto personal con singular/plural y omite dat
 
 test('describeResult: cada respuesta del servidor tiene su mensaje y ranking personal', () => {
   const d = core.describeResult;
-  const rank = { posicion: 3, total: 12, dias: 8, mes: 'diciembre 2026' };
+  const rank = { posicion: 3, dias: 8, mes: 'diciembre 2026' };
   assert.deepEqual({ ...d({ status: 'ok', nombre: 'Ana', pago: { code: 'al_dia' } }) }, { tone: 'ok', title: '¡Bienvenido, Ana!', detail: '' });
   assert.deepEqual(
     { ...d({ status: 'ok', nombre: 'Ana', pago: { code: 'al_dia' }, ranking: rank }) },
-    { tone: 'ok', title: '¡Bienvenido, Ana!', detail: '', ranking: '#3 de 12 · 8 días en diciembre 2026' }
+    { tone: 'ok', title: '¡Bienvenido, Ana!', detail: '', ranking: '#3 · 8 días en diciembre 2026' }
   );
   assert.equal(d({ status: 'ok', nombre: 'Ana', pago: { code: 'vencido' }, ranking: rank }).tone, 'warn');
-  assert.equal(d({ status: 'ok', nombre: 'Ana', pago: { code: 'vencido' }, ranking: rank }).ranking, '#3 de 12 · 8 días en diciembre 2026');
+  assert.equal(d({ status: 'ok', nombre: 'Ana', pago: { code: 'vencido' }, ranking: rank }).ranking, '#3 · 8 días en diciembre 2026');
   assert.match(d({ status: 'ok', nombre: 'Ana', pago: { code: 'vencido' } }).detail, /Pasa por recepción/);
   assert.equal(d({ status: 'ok', nombre: 'Ana', pago: { code: 'gracia' } }).tone, 'warn');
   assert.equal(d({ status: 'ok', nombre: 'Ana', pago: { code: 'por_vencer' } }).tone, 'ok');
   assert.match(d({ status: 'duplicado', nombre: 'Ana', hora: '08:15' }).detail, /hoy a las 08:15/);
   assert.equal(d({ status: 'duplicado', nombre: 'Ana', ranking: rank }).tone, 'info');
-  assert.equal(d({ status: 'duplicado', nombre: 'Ana', ranking: rank }).ranking, '#3 de 12 · 8 días en diciembre 2026');
+  assert.equal(d({ status: 'duplicado', nombre: 'Ana', ranking: rank }).ranking, '#3 · 8 días en diciembre 2026');
   assert.equal(d({ status: 'sin_membresia', nombre: 'Ana', ranking: rank }).ranking, undefined);
   assert.equal(d({ status: 'sin_membresia', nombre: 'Ana' }).tone, 'bad');
   assert.equal(d({ status: 'desconocido' }).title, 'Código no reconocido');

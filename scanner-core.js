@@ -31,7 +31,7 @@
   function formatRanking(ranking) {
     if (!ranking || !ranking.posicion) return '';
     var days = Number(ranking.dias) || 0;
-    var parts = ['#' + ranking.posicion + (ranking.total ? ' de ' + ranking.total : '')];
+    var parts = ['#' + ranking.posicion];
     if (ranking.mes) parts.push(days + (days === 1 ? ' día en ' : ' días en ') + ranking.mes);
     return parts.join(' · ');
   }
