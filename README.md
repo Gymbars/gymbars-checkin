@@ -44,23 +44,23 @@ Otras opciones de alojamiento gratuito: Netlify Drop, Firebase Hosting.
 
 * Al ver un QR: contorno verde sobre el código, el cuadro se cierra en verde, un clic corto y «Registrando…»
   mientras responde el sistema (así nadie mueve el carnet pensando que no se leyó).
-* Verde: «¡Bienvenido, Ana!» (con aviso en ámbar si su mensualidad está vencida; nunca se le niega la entrada).
-* Azul: ya registró hoy (un segundo QR dentro de la ventana no duplica la visita).
+* Verde: «¡Bienvenido, Ana!» con su puesto en el **Ranking de asistencia** del mes (y aviso en ámbar si su mensualidad está vencida; nunca se le niega la entrada).
+* Azul: ya registró hoy (un segundo QR dentro de la ventana no duplica la visita) junto con su puesto en el **Ranking de asistencia**.
 * Rojo: código desconocido, membresía inactiva (consultar en recepción) o tablet no autorizado.
 
 Una barra al pie del resultado indica cuánto falta para volver a escanear.
 
-La pantalla solo muestra el **nombre de pila** y el estado. No muestra apellidos, teléfono ni DPI.
+La pantalla solo muestra el **nombre de pila**, el estado y su puesto personal en el ranking del mes. No muestra apellidos, teléfono ni DPI.
 
 ## Rendimiento de la cámara
 
 * Usa el lector nativo del navegador (`BarcodeDetector`, Chrome en Android) cuando existe; si no, `jsQR.js`.
 * Solo analiza el cuadro guía (con margen), reducido a ≤400 px, y prueba colores invertidos 1 de cada 4 veces.
 * Ajusta solo cuántas lecturas hace por segundo según la velocidad del tablet (≈3 a 11).
-* `scanGeometry` y `toScreen` (en `scanner-core.js`) tienen pruebas en `tools/tests/scanner.test.mjs`.
+* `scanGeometry`, `toScreen` y el formato del resultado (en `scanner-core.js`) tienen pruebas en `tests/scanner.test.mjs`.
 
 ## Probar sin tablet
 
 ```bash
-node tools/ui-check.mjs      # incluye una prueba completa de emparejar y escanear con la página real
+npm test                     # pruebas unitarias y de sintaxis del escáner y del proxy /v/
 ```

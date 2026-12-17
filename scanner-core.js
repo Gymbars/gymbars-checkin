@@ -27,9 +27,18 @@
     return link ? 'GB1:' + link[1] : '';
   }
 
+  /** Formatea el puesto personal en el ranking de asistencia del mes, o '' si no hay datos. */
+  function formatRanking(ranking) {
+    if (!ranking || !ranking.posicion) return '';
+    var days = Number(ranking.dias) || 0;
+    var parts = ['#' + ranking.posicion + (ranking.total ? ' de ' + ranking.total : '')];
+    if (ranking.mes) parts.push(days + (days === 1 ? ' día en ' : ' días en ') + ranking.mes);
+    return parts.join(' · ');
+  }
+
   /**
    * Qué mostrar para cada respuesta del servidor.
-   * @return {{tone:'ok'|'warn'|'info'|'bad', title:string, detail:string, unpair?:boolean}}
+   * @return {{tone:'ok'|'warn'|'info'|'bad', title:string, detail:string, ranking?:string, unpair?:boolean}}
    */
   function describeResult(res) {
     if (!res) return { tone: 'bad', title: 'Sin respuesta', detail: 'Intenta de nuevo.' };
@@ -38,6 +47,7 @@
     if (res.networkError) {
       return { tone: 'bad', title: 'Sin conexión', detail: 'Revisa el internet del tablet e intenta de nuevo.' };
     }
+    var rank = formatRanking(res.ranking);
     switch (res.status) {
       case 'ok': {
         var pago = res.pago && res.pago.code;
@@ -46,10 +56,15 @@
         if (pago === 'vencido' || pago === 'sin_pagos') { detail = 'Tu mensualidad está vencida. Pasa por recepción.'; tone = 'warn'; }
         else if (pago === 'gracia') { detail = 'Recuerda ponerte al día con tu mensualidad.'; tone = 'warn'; }
         else if (pago === 'por_vencer') { detail = 'Tu mensualidad vence pronto.'; }
-        return { tone: tone, title: '¡Bienvenido, ' + name + '!', detail: detail };
+        var okView = { tone: tone, title: '¡Bienvenido, ' + name + '!', detail: detail };
+        if (rank) okView.ranking = rank;
+        return okView;
       }
-      case 'duplicado':
-        return { tone: 'info', title: 'Hola de nuevo, ' + name, detail: 'Ya registraste tu asistencia hoy' + (res.hora ? ' a las ' + res.hora : '') + '.' };
+      case 'duplicado': {
+        var dupView = { tone: 'info', title: 'Hola de nuevo, ' + name, detail: 'Ya registraste tu asistencia hoy' + (res.hora ? ' a las ' + res.hora : '') + '.' };
+        if (rank) dupView.ranking = rank;
+        return dupView;
+      }
       case 'sin_membresia':
         return { tone: 'bad', title: name || 'Membresía inactiva', detail: 'Consulta en recepción.' };
       case 'desconocido':
@@ -178,7 +193,7 @@
   }
 
   return {
-    parseQr: parseQr, describeResult: describeResult, createDeduper: createDeduper, createClient: createClient,
+    parseQr: parseQr, formatRanking: formatRanking, describeResult: describeResult, createDeduper: createDeduper, createClient: createClient,
     scanGeometry: scanGeometry, toScreen: toScreen, STORAGE_KEY: STORAGE_KEY
   };
 });
