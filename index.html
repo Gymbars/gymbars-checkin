@@ -90,10 +90,18 @@
     #result h1 { font-size: clamp(36px, 9vw, 84px); }
     #result p { color: inherit; opacity: .92; font-size: clamp(20px, 4vw, 34px); }
     #result .mark { font-size: clamp(60px, 14vw, 140px); line-height: 1; }
+    #result .rank { margin-top: 6px; padding: .75rem 1.25rem; max-width: min(100%, 42rem);
+      display: flex; flex-direction: column; gap: 4px; background: rgba(0, 0, 0, .24);
+      border: 1px solid rgba(255, 255, 255, .38); }
+    #result[data-tone="warn"] .rank { background: rgba(255, 255, 255, .28); border-color: rgba(26, 17, 0, .35); }
+    #result .rank-label { font-size: clamp(.75rem, .5rem + .8vw, 1rem); font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; opacity: .9; }
+    #result .rank-val { font-size: clamp(1.125rem, .8rem + 1.5vw, 1.875rem); font-weight: 800;
+      line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
     #result.show { animation: fade-in .22s ease-out; }
     #result.show .mark { animation: pop .42s cubic-bezier(.2, 1.6, .4, 1); }
-    #result.show h1, #result.show p { animation: rise .35s ease-out both; }
-    #result.show p { animation-delay: .06s; }
+    #result.show h1, #result.show p, #result.show .rank { animation: rise .35s ease-out both; }
+    #result.show p, #result.show .rank { animation-delay: .06s; }
     /* Barra que se vacía: cuánto falta para volver a escanear */
     #result .countdown { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: rgba(255, 255, 255, .55);
       transform-origin: left; }
@@ -102,8 +110,9 @@
     @keyframes pop { from { transform: scale(.3); opacity: 0; } }
     @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
     @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    @media (forced-colors: active) { #result .rank { border-color: currentColor; } }
     @media (prefers-reduced-motion: reduce) {
-      .frame i::after, #scan.pending .frame i, #result.show, #result.show .mark, #result.show h1, #result.show p { animation: none; }
+      .frame i::after, #scan.pending .frame i, #result.show, #result.show .mark, #result.show h1, #result.show p, #result.show .rank { animation: none; }
     }
     #start { position: absolute; inset: 0; z-index: 5; background: var(--bg); }
   </style>
@@ -152,7 +161,7 @@
       <div class="idle"><h1>Muestra tu código QR</h1><p>Acércalo al cuadro para registrar tu asistencia.</p></div>
       <div class="busy" role="status"><span class="spin"></span><h1>Registrando…</h1></div>
     </div>
-    <div id="result" data-tone="ok" role="status" aria-live="assertive"><div class="mark" id="result-mark"></div><h1 id="result-title"></h1><p id="result-detail"></p><div class="countdown" id="result-bar"></div></div>
+    <div id="result" data-tone="ok" role="status" aria-live="assertive"><div class="mark" id="result-mark"></div><h1 id="result-title"></h1><p id="result-detail"></p><div class="rank" id="result-rank" hidden><span class="rank-label">Ranking de asistencia</span><span class="rank-val" id="result-rank-val"></span></div><div class="countdown" id="result-bar"></div></div>
   </section>
 
   <canvas id="canvas" hidden></canvas>
@@ -332,9 +341,14 @@
           return;
         }
         // Los carnets son oscuros sobre claro: se prueba invertido solo 1 de cada 4 veces (attemptBoth duplicaba el trabajo).
+        // No usar 'onlyInvert': jsQR 1.4 no genera la imagen invertida en ese modo y falla («reading 'height'»).
+        // 'invertFirst' prueba la invertida y luego la normal (solo en 1 de cada 4 cuadros).
         reader.tick++;
-        var found = window.jsQR(ctx.getImageData(0, 0, geo.out, geo.out).data, geo.out, geo.out,
-          { inversionAttempts: reader.tick % 4 === 0 ? 'onlyInvert' : 'dontInvert' });
+        var found = null;
+        try {
+          found = window.jsQR(ctx.getImageData(0, 0, geo.out, geo.out).data, geo.out, geo.out,
+            { inversionAttempts: reader.tick % 4 === 0 ? 'invertFirst' : 'dontInvert' });
+        } catch (_) { found = null; }                        // un cuadro que la librería no puede leer se salta, no detiene el escáner
         pace(t0);
         if (found && found.data) {
           var l = found.location;
@@ -389,7 +403,12 @@
         box.setAttribute('data-tone', view.tone);
         $('result-mark').textContent = view.tone === 'ok' ? '✓' : view.tone === 'warn' ? '!' : view.tone === 'info' ? '↺' : '✕';
         $('result-title').textContent = view.title;
-        $('result-detail').textContent = view.detail;
+        var detail = $('result-detail');
+        detail.textContent = view.detail || '';
+        detail.hidden = !view.detail;
+        var rank = $('result-rank');
+        $('result-rank-val').textContent = view.ranking || '';
+        rank.hidden = !view.ranking;
         $('result-bar').style.animationDuration = ms + 'ms';
         box.classList.remove('show');
         void box.offsetWidth;                                 // reinicia las animaciones si ya estaba visible
